@@ -58,6 +58,9 @@ a.btn.am{background:#111;border-color:#111;color:#fff}
 .auto{display:flex;align-items:center;gap:8px;color:var(--soft);font-size:14px;min-height:44px}
 .auto input{width:20px;height:20px;accent-color:var(--lab)}
 .err{color:var(--acc);font-weight:700}
+.vol{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:14px;min-height:44px}
+.vol input{width:min(220px,50vw);height:28px;accent-color:var(--lab)}
+.vol output{min-width:3.5em;white-space:nowrap}
 @media(max-width:700px){.stage{grid-template-columns:minmax(0,1fr)}.disc{width:min(72vw,320px)}}
 </style>
 <section class="band"><div class="wrap">
@@ -98,6 +101,7 @@ a.btn.am{background:#111;border-color:#111;color:#fff}
         <button id="fav" class="ghost" type="button" aria-pressed="false" hidden>♥ 気に入った</button>
       </div>
       <div class="row">
+        <label class="vol" for="vol">音量 <input type="range" id="vol" min="0" max="100" step="1" value="35"><output id="volv">35%</output></label>
         <label class="auto"><input type="checkbox" id="autoNext">試聴が終わったら次の曲を自動で引く</label>
         <span class="count" id="count"></span>
       </div>
@@ -193,6 +197,11 @@ function show(t){
 }
 function play(){const p=au.play();if(p)p.catch(()=>setPP())}
 function setPP(){const b=$("pp");if(b){b.textContent=au.paused?"▶":"❚❚";b.setAttribute("aria-label",au.paused?"再生":"一時停止")}$("rec").classList.toggle("on",!au.paused)}
+// 音量: 初期値は35%。この端末のブラウザに覚えておく
+const vol=$("vol");
+let v0=35;try{const x=parseInt(localStorage.getItem(KEY+"vol"),10);if(x>=0&&x<=100)v0=x}catch(e){}
+const setVol=v=>{vol.value=v;au.volume=v/100;$("volv").textContent=v+"%"};setVol(v0);
+vol.addEventListener("input",()=>{setVol(+vol.value);try{localStorage.setItem(KEY+"vol",vol.value)}catch(e){}});
 au.addEventListener("play",setPP);au.addEventListener("pause",setPP);
 au.addEventListener("timeupdate",()=>{const d=au.duration||30,p=$("pg"),tm=$("tm");if(p)p.style.width=(au.currentTime/d*100)+"%";if(tm){const r=Math.max(0,Math.ceil(d-au.currentTime));tm.textContent=`0:${String(r).padStart(2,"0")}`}});
 au.addEventListener("ended",()=>{setPP();if($("autoNext").checked)draw()});
