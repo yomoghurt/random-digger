@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ランダム・ディガー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 遊び心のあるレコード店の「おまかせ一枚」
+   IDEA: 中身の見えない福袋レコード。針を落とすまで何が出るか分からない
+   PICTURE: 大きく回るアナログ盤。ラベルに引いたジャンル名
+   COLOUR and TYPE: コバルト地＋黄ラベル＋コーラル。Dela Gothic One / Zen Kaku Gothic New
+   LAYOUT: 小さな見出し→盤とジャンルカード→リンク→履歴 */
+:root{color-scheme:light dark;--bg:light-dark(#1f3fd1,#0e1d6e);--ink:#fff;--soft:light-dark(#d8e0ff,#aab6f0);--lab:#ffd23f;--acc:#ff5a4e;--card:light-dark(#fff,#16257f);--cink:light-dark(#121a3d,#fff);--line:light-dark(#dfe4f5,#2c3c9c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.gname{font-family:"Dela Gothic One","Zen Kaku Gothic New",sans-serif;font-weight:400;line-height:1.1;text-wrap:balance;margin:0}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1180px;margin:0 auto}
+button,a.btn{font:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--lab);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px}
+header h1{font-size:clamp(28px,4.4vw,40px)}
+header p{margin:0;color:var(--soft);max-width:46ch}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center;margin-top:clamp(20px,3vw,36px)}
+.disc{position:relative;aspect-ratio:1;width:min(100%,460px);justify-self:center}
+.disc svg{width:100%;height:100%;display:block;filter:drop-shadow(0 18px 28px rgba(0,0,20,.35))}
+#rec{transform-origin:50% 50%;transform-box:fill-box}
+#rec.spin{animation:spin .9s cubic-bezier(.25,.1,.2,1)}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(1080deg)}}
+.card{background:var(--card);color:var(--cink);border-radius:22px;padding:clamp(20px,3vw,32px);box-shadow:0 14px 0 rgba(0,0,30,.18)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tag{font-size:13px;padding:3px 10px;border-radius:99px;background:light-dark(#eef1ff,#22339a);white-space:nowrap}
+.gname{font-size:clamp(32px,5vw,52px);overflow-wrap:anywhere}
+.desc{margin:10px 0 18px;font-size:17px}
+.go{display:flex;flex-wrap:wrap;gap:10px}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--line);color:inherit;text-decoration:none;font-weight:700;font-size:15px}
+a.btn:hover{border-color:var(--acc)}
+a.btn.yt{background:var(--acc);border-color:var(--acc);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}
+#draw{min-height:56px;padding:0 30px;border:0;border-radius:99px;background:var(--lab);color:#1a1a1a;font-family:"Dela Gothic One",sans-serif;font-size:20px;box-shadow:0 6px 0 #c99d00;transition:transform .08s}
+#draw:active{transform:translateY(4px);box-shadow:0 2px 0 #c99d00}
+#fav{min-height:44px;padding:0 16px;border-radius:99px;border:2px solid var(--soft);background:transparent;color:var(--ink);font-weight:700}
+#fav[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
+.count{color:var(--soft);font-size:14px}
+.empty .gname{font-size:clamp(26px,4vw,38px)}
+@media(max-width:700px){.stage{grid-template-columns:minmax(0,1fr)}.disc{width:min(78vw,340px)}}
+</style>
+<section class="band"><div class="wrap">
+  <header>
+    <h1>ランダム・ディガー</h1>
+    <p>好みも履歴も一切見ません。全ジャンルを毎回まっさらにシャッフルして、1つだけ引きます。</p>
+  </header>
+  <div class="stage">
+    <div class="disc" aria-hidden="true">
+      <svg viewBox="0 0 400 400">
+        <defs>
+          <radialGradient id="vg" cx="38%" cy="32%" r="80%"><stop offset="0" stop-color="#3a3a46"/><stop offset=".55" stop-color="#121218"/><stop offset="1" stop-color="#050507"/></radialGradient>
+          <linearGradient id="sh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
+        </defs>
+        <g id="rec">
+          <circle cx="200" cy="200" r="196" fill="url(#vg)"/>
+          <g id="grooves" fill="none" stroke="#fff" stroke-opacity=".07"></g>
+          <circle cx="200" cy="200" r="76" fill="#ffd23f"/>
+          <circle cx="200" cy="200" r="76" fill="none" stroke="#c99d00" stroke-width="3"/>
+          <path d="M200 132a68 68 0 0 1 0 136" fill="#ff5a4e" opacity=".9"/>
+          <text id="lbl" x="200" y="186" text-anchor="middle" font-family="Dela Gothic One,sans-serif" font-size="15" fill="#1a1a1a">？</text>
+          <text id="lbl2" x="200" y="230" text-anchor="middle" font-family="Zen Kaku Gothic New,sans-serif" font-size="11" fill="#1a1a1a">SIDE RANDOM</text>
+          <circle cx="200" cy="200" r="7" fill="#0e1d6e"/>
+        </g>
+        <circle cx="200" cy="200" r="196" fill="url(#sh)" pointer-events="none"/>
+      </svg>
+    </div>
+    <div>
+      <article class="card empty" id="card" aria-live="polite">
+        <div class="meta"><span class="tag">まだ何も引いていません</span></div>
+        <h2 class="gname">ボタンを押すと、知らない音楽が1つ出ます</h2>
+        <p class="desc">出たジャンルはYouTube・Spotify・Bandcampでそのまま検索できます。</p>
+      </article>
+      <div class="row">
+        <button id="draw" type="button">針を落とす</button>
+        <button id="fav" type="button" aria-pressed="false" hidden>♥ 気に入った</button>
+        <span class="count" id="count"></span>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.hist{background:light-dark(#f6f7fc,#0a1550);color:var(--cink)}
+.hist h2{font-size:clamp(22px,3vw,30px);margin-bottom:6px}
+.hist .sub{margin:0 0 18px;color:light-dark(#4a5278,#aab6f0)}
+.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px}
+.cols h3{font-size:16px;margin:0 0 10px}
+ol,ul{list-style:none;margin:0;padding:0}
+li.it{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+li.it a{color:inherit;font-weight:700;text-decoration:none}li.it a:hover{text-decoration:underline}
+li.it small{color:light-dark(#5a6288,#9aa6e0);white-space:nowrap}
+.none{color:light-dark(#5a6288,#9aa6e0);font-size:15px}
+#reset{margin-top:18px;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--line);background:transparent;color:inherit;font:inherit}
+@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band hist"><div class="wrap">
+  <h2>これまでに出会ったジャンル</h2>
+  <p class="sub">記録はこの端末のブラウザにだけ残ります。抽選には一切使いません。</p>
+  <div class="cols">
+    <div><h3>履歴（新しい順）</h3><ol id="hist"></ol></div>
+    <div><h3>♥ 気に入ったもの</h3><ul id="favs"></ul></div>
+  </div>
+  <button id="reset" type="button">履歴と山札をリセット</button>
+</div></section>
+
+<script>
+{
+// [名前, 説明, 地域, 時代, 検索語(任意)]
+const G=[
+["Highlife","ギターとホーンが陽気に絡むダンス音楽","ガーナ","1920s〜"],
+["Afrobeat","フェラ・クティが築いた長尺ファンク","ナイジェリア","1970s〜"],
+["Afrobeats","いまの西アフリカ発ポップ","ナイジェリア／ガーナ","2010s〜"],
+["Amapiano","ログドラムの低音が転がるハウス派生","南アフリカ","2010s〜"],
+["Gqom","重く暗いミニマルなクラブ音楽","南アフリカ","2010s〜"],
+["Kwaito","スローなハウス由来のポップ","南アフリカ","1990s〜"],
+["Soukous","きらびやかなギターのダンス音楽","コンゴ","1960s〜"],
+["Mbalax","サバール太鼓が跳ねるポップ","セネガル","1970s〜"],
+["Desert Blues","トゥアレグのギター・ブルース","マリ／ニジェール","1980s〜"],
+["Ethio-Jazz","エチオピア音階で奏でるジャズ","エチオピア","1960s〜"],
+["Gnawa","鉄のカスタネットと低音弦の儀礼音楽","モロッコ","伝統"],
+["Raï","アルジェリアの大衆歌謡","アルジェリア","1920s〜"],
+["Mahraganat","エレクトロな下町ラップ","エジプト","2000s〜"],
+["Taarab","アラブと東アフリカが混ざった歌謡","タンザニア","19世紀〜"],
+["Benga","速いベースラインのギターポップ","ケニア","1960s〜"],
+["Singeli","超高速BPMのダンス音楽","タンザニア","2000s〜"],
+["Kuduro","激しいエレクトロ・ダンス","アンゴラ","1980s〜"],
+["Morna","哀愁ただようゆったりした歌","カーボベルデ","19世紀〜"],
+["Fado","サウダージを歌い上げる歌謡","ポルトガル","19世紀〜"],
+["Flamenco","ギター・歌・手拍子の芸能","スペイン","18世紀〜"],
+["Rebetiko","港町に生まれたブズーキの歌","ギリシャ","1920s〜"],
+["Klezmer","クラリネットが泣くユダヤ系器楽","東欧","伝統"],
+["Balkan Brass","ブラス隊の高速演奏","セルビアほか","伝統"],
+["Turbo-folk","民謡とダンスポップの融合","セルビア","1990s〜"],
+["Manele","ロマ音楽由来のポップ","ルーマニア","1990s〜"],
+["Chanson","言葉を大切にする歌","フランス","19世紀〜"],
+["Yé-yé","60年代のフレンチポップ","フランス","1960s"],
+["Krautrock","反復ビートの実験ロック","ドイツ","1970s"],
+["Schlager","親しみやすい大衆歌謡","ドイツ語圏","1950s〜"],
+["Italo Disco","シンセ主体のディスコ","イタリア","1980s"],
+["Canzone Napoletana","ナポリの歌","イタリア","19世紀〜"],
+["Sean-nós","無伴奏で装飾的に歌う伝統歌唱","アイルランド","伝統"],
+["Joik","サーミの伝統的な歌唱","北欧","伝統"],
+["Polka","2拍子の軽快な舞曲","中欧","19世紀〜"],
+["Gabber","超高速のハードコア・テクノ","オランダ","1990s"],
+["Hardstyle","歪んだキックのダンス音楽","オランダ","2000s〜"],
+["UK Garage","跳ねる2ステップのクラブ音楽","イギリス","1990s"],
+["Grime","140BPMの英国ラップ","イギリス","2000s〜"],
+["Drum and Bass","高速ブレイクビーツと重低音","イギリス","1990s〜"],
+["Jungle","ラガ要素の入ったブレイクビーツ","イギリス","1990s"],
+["Dubstep","ハーフテンポの重低音","イギリス","2000s〜"],
+["Trip Hop","スローで暗いビート","イギリス","1990s"],
+["Shoegaze","轟音ギターの浮遊感","イギリス","1980s〜"],
+["Britpop","90年代の英国ギターポップ","イギリス","1990s"],
+["Post-punk","パンク後の実験的なロック","イギリス","1970s〜"],
+["Northern Soul","60年代ソウルで踊る英国のシーン","イギリス","1960s〜"],
+["Delta Blues","弾き語りのブルースの原点","アメリカ","1920s〜"],
+["Bluegrass","バンジョーとフィドルの速弾き","アメリカ","1940s〜"],
+["Gospel","教会の合唱音楽","アメリカ","1930s〜"],
+["Doo-wop","コーラス中心の歌謡","アメリカ","1950s"],
+["Bebop","高速で複雑なジャズ","アメリカ","1940s"],
+["Free Jazz","形式から自由になったジャズ","アメリカ","1960s〜"],
+["Funk","16ビートのグルーヴ","アメリカ","1960s〜"],
+["Disco","4つ打ちのダンス音楽","アメリカ","1970s"],
+["Chicago House","ハウスの原点","アメリカ","1980s"],
+["Detroit Techno","機械的で未来的なテクノ","アメリカ","1980s"],
+["Footwork","160BPMの細かく刻むリズム","アメリカ","2000s〜"],
+["Jersey Club","速く跳ねるクラブ音楽","アメリカ","2000s〜"],
+["Miami Bass","808の重低音で踊るラップ","アメリカ","1980s"],
+["G-funk","シンセが滑る西海岸ラップ","アメリカ","1990s"],
+["Boom Bap","サンプル主体のヒップホップ","アメリカ","1990s"],
+["Trap","808と細かいハイハット","アメリカ","2000s〜"],
+["Phonk","メンフィス・ラップ由来の暗いビート","アメリカ","2010s〜"],
+["Zydeco","アコーディオンのクレオール音楽","アメリカ","1950s〜"],
+["Tejano","テキサスのメキシコ系音楽","アメリカ","1920s〜"],
+["Emo","感情をぶつけるロック","アメリカ","1980s〜"],
+["Grunge","ざらついたシアトルのロック","アメリカ","1990s"],
+["Math Rock","変拍子だらけのロック","アメリカほか","1990s〜"],
+["Ragtime","跳ねるピアノ曲","アメリカ","1890s〜"],
+["Dixieland","初期のニューオーリンズ・ジャズ","アメリカ","1910s〜"],
+["Barbershop","4声の無伴奏コーラス","アメリカ","1900s〜"],
+["Honky-tonk","酒場のカントリー","アメリカ","1940s〜"],
+["Exotica","架空の南国サウンド","アメリカ","1950s"],
+["Vaporwave","80年代素材の遅回しコラージュ","インターネット","2010s〜"],
+["Hyperpop","過剰に加工されたポップ","インターネット","2010s〜"],
+["Lo-fi Hip Hop","ゆるく揺れるビート","インターネット","2010s〜"],
+["Chiptune","ゲーム機の音源で作る音楽","世界","1980s〜"],
+["Minimal Music","短い反復が少しずつ変わる現代音楽","アメリカ","1960s〜"],
+["Musique Concrète","録音素材を加工して作る音楽","フランス","1940s〜"],
+["Gregorian Chant","単旋律の聖歌","ヨーロッパ","中世"],
+["Baroque","対位法と通奏低音の音楽","ヨーロッパ","17〜18世紀"],
+["Ambient","空間に溶け込む音楽","イギリス","1970s〜"],
+["Drone","持続音で作る音楽","世界","1960s〜"],
+["Japanoise","ノイズそのものを表現にした日本のシーン","日本","1970s〜"],
+["Black Metal","トレモロ奏法と絶叫","ノルウェー","1990s〜"],
+["Doom Metal","遅く重いメタル","イギリス／アメリカ","1970s〜"],
+["Post-rock","器楽で大きく盛り上がるロック","世界","1990s〜"],
+["Psytrance","うねる高速トランス","インド・ゴア／イスラエル","1990s〜"],
+["Library Music","放送用のストック音源","ヨーロッパ","1960s〜"],
+["Sea Shanty","船乗りの労働歌","イギリスほか","19世紀〜"],
+["Bossa Nova","ささやく歌とギター","ブラジル","1950s〜"],
+["Samba","打楽器が熱いカーニバルの音楽","ブラジル","1910s〜"],
+["Forró","アコーディオンの北東部ダンス","ブラジル","伝統"],
+["Baile Funk","リオ発の重低音ダンス","ブラジル","1980s〜"],
+["Tropicália","サイケと伝統の融合","ブラジル","1960s"],
+["Tango","バンドネオンの哀愁","アルゼンチン","19世紀〜"],
+["Chacarera","6/8拍子のフォルクローレ","アルゼンチン","伝統"],
+["Nueva Canción","社会を歌うフォーク","チリほか","1960s〜"],
+["Cumbia","2拍子で揺れるダンス音楽","コロンビア","伝統〜"],
+["Champeta","アフリカの影響を受けたカリブ沿岸の音楽","コロンビア","1970s〜"],
+["Vallenato","アコーディオンの歌謡","コロンビア","伝統〜"],
+["Salsa","ニューヨーク発のラテンダンス","アメリカ／カリブ","1960s〜"],
+["Son Cubano","サルサの源流","キューバ","19世紀〜"],
+["Bolero","ゆったりした恋歌","キューバ／メキシコ","19世紀〜"],
+["Bachata","ギターの恋歌","ドミニカ共和国","1960s〜"],
+["Merengue","高速2拍子のダンス","ドミニカ共和国","19世紀〜"],
+["Reggaeton","デンボウのリズムで踊る","プエルトリコ","1990s〜"],
+["Ska","裏打ちの軽快な音楽","ジャマイカ","1950s〜"],
+["Rocksteady","スカより遅く甘い","ジャマイカ","1960s"],
+["Dub","エコーとリバーブで再構築","ジャマイカ","1960s〜"],
+["Dancehall","デジタルのリディムで歌う","ジャマイカ","1980s〜"],
+["Calypso","風刺の効いた歌","トリニダード・トバゴ","20世紀初頭〜"],
+["Soca","カーニバルの高速ダンス","トリニダード・トバゴ","1970s〜"],
+["Kompa","ゆったりした舞曲","ハイチ","1950s〜"],
+["Mariachi","トランペットとバイオリンの楽団","メキシコ","伝統〜"],
+["Corridos Tumbados","トラップの影響を受けた現代コリード","メキシコ","2010s〜"],
+["Huayno","アンデスの民謡","ペルー","伝統"],
+["Chicha","サイケなペルー版クンビア","ペルー","1960s〜"],
+["Hawaiian Slack-key","弦を緩めて弾くギター","ハワイ","19世紀〜"],
+["Enka","こぶしを効かせた歌謡","日本","1960s〜","演歌"],
+["City Pop","都会的な80年代ポップ","日本","1980s","シティポップ"],
+["Shibuya-kei","渋谷系のおしゃれポップ","日本","1990s","渋谷系"],
+["Min'yō","日本各地の民謡","日本","伝統","民謡"],
+["Gagaku","宮廷で受け継がれた雅楽","日本","古代〜","雅楽"],
+["Shima-uta","三線で歌う沖縄の島唄","沖縄","伝統","島唄 沖縄民謡"],
+["Visual Kei","見た目も表現にするロック","日本","1980s〜","ヴィジュアル系"],
+["Denpa Song","中毒性の高い電波ソング","日本","2000s","電波ソング"],
+["Trot","韓国の演歌的歌謡","韓国","1910s〜"],
+["Pansori","唄い手と太鼓の語り物","韓国","18世紀〜"],
+["Mandopop","中国語のポップ","中国／台湾","1970s〜"],
+["Cantopop","広東語のポップ","香港","1970s〜"],
+["Peking Opera","京劇の歌と楽器","中国","18世紀〜","京劇"],
+["Gamelan","青銅の打楽器による合奏","インドネシア","伝統"],
+["Dangdut","インドとマレーが混ざった歌謡","インドネシア","1970s〜"],
+["Kroncong","ポルトガル由来の弦楽歌謡","インドネシア","16世紀〜"],
+["Molam","ケーン（竹笛）の伴奏で歌う","タイ／ラオス","伝統"],
+["Luk Thung","タイの田園歌謡","タイ","1940s〜"],
+["Hindustani Classical","ラーガとターラの即興","北インド","古典"],
+["Carnatic Music","南インドの古典音楽","南インド","古典"],
+["Qawwali","スーフィーの宗教歌","パキスタン／インド","13世紀〜"],
+["Bhangra","ドール太鼓が響くパンジャブ音楽","インド／パキスタン","伝統〜"],
+["Filmi","インド映画の歌","インド","1930s〜"],
+["Baul","放浪する吟遊詩人の歌","ベンガル","伝統"],
+["Mugham","アゼルバイジャンの旋法音楽","アゼルバイジャン","古典"],
+["Arabesk","トルコの哀愁歌謡","トルコ","1960s〜"],
+["Anatolian Rock","トルコ民謡とサイケロック","トルコ","1960s〜"],
+["Persian Classical","ダストガー旋法の古典音楽","イラン","古典"],
+["Tuvan Throat Singing","倍音を響かせるホーメイ","トゥヴァ","伝統"],
+["Mongolian Long Song","長く伸ばして歌うオルティンドー","モンゴル","伝統"]
+];
+const N=G.length,KEY="rdig1";
+const $=id=>document.getElementById(id);
+// 盤の溝
+$("grooves").innerHTML=Array.from({length:22},(_,i)=>`<circle cx="200" cy="200" r="${88+i*5}"/>`).join("");
+let st={deck:[],hist:[],favs:[]};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.deck))st=s}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+// 山札: 全ジャンルを均等にシャッフルし、一巡するまで同じものは出ない
+const newDeck=()=>{const d=[...Array(N).keys()];for(let i=N-1;i>0;i--){const j=rnd(i+1);[d[i],d[j]]=[d[j],d[i]]}return d};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const links=g=>{const q=encodeURIComponent(g[4]||g[0]),qm=encodeURIComponent((g[4]||g[0])+" music");return[
+ ["yt","YouTubeで聴く",`https://www.youtube.com/results?search_query=${qm}`],
+ ["","Spotify",`https://open.spotify.com/search/${q}`],
+ ["","Bandcamp",`https://bandcamp.com/search?q=${q}`],
+ ["","Wikipedia",`https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(g[0])}`]]};
+let cur=null;
+function show(i){
+  cur=i;const g=G[i];const c=$("card");c.classList.remove("empty");
+  c.innerHTML=`<div class="meta"><span class="tag">${esc(g[2])}</span><span class="tag">${esc(g[3])}</span></div>
+  <h2 class="gname">${esc(g[0])}</h2><p class="desc">${esc(g[1])}</p>
+  <div class="go">${links(g).map(([k,t,u])=>`<a class="btn ${k}" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`).join("")}</div>`;
+  $("lbl").textContent=g[0].length>14?g[0].slice(0,13)+"…":g[0];
+  $("lbl2").textContent=g[2].length>12?g[2].slice(0,11)+"…":g[2];
+  const f=$("fav");f.hidden=false;f.setAttribute("aria-pressed",st.favs.includes(i));
+  render();
+}
+function render(){
+  const met=new Set(st.hist.map(h=>h.i)).size;
+  $("count").textContent=`${met} / ${N} ジャンルに出会った`;
+  const li=(i,sub)=>`<li class="it"><a href="${esc(links(G[i])[0][2])}" target="_blank" rel="noopener">${esc(G[i][0])}</a><small>${esc(sub)}</small></li>`;
+  $("hist").innerHTML=st.hist.length?st.hist.slice(0,30).map(h=>li(h.i,h.d)).join(""):`<li class="none">まだありません。上のボタンから1枚目をどうぞ。</li>`;
+  $("favs").innerHTML=st.favs.length?st.favs.map(i=>li(i,G[i][2])).join(""):`<li class="none">気に入ったジャンルは ♥ で残せます。</li>`;
+}
+$("draw").addEventListener("click",()=>{
+  if(!st.deck.length)st.deck=newDeck();
+  const i=st.deck.pop();
+  const now=new Date(),d=`${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+  st.hist.unshift({i,d});st.hist=st.hist.slice(0,200);save();
+  const r=$("rec");r.classList.remove("spin");void r.getBoundingClientRect();r.classList.add("spin");
+  show(i);
+});
+$("fav").addEventListener("click",()=>{
+  if(cur==null)return;const k=st.favs.indexOf(cur);
+  if(k<0)st.favs.unshift(cur);else st.favs.splice(k,1);
+  save();$("fav").setAttribute("aria-pressed",k<0);render();
+});
+$("reset").addEventListener("click",()=>{st={deck:[],hist:[],favs:[]};save();render()});
+render();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ランダム・ディガー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 遊び心のあるレコード店の「おまかせ一枚」
+   IDEA: 中身の見えない福袋レコード。針を落とすまで何が出るか分からない
+   PICTURE: 大きく回るアナログ盤。ラベルに引いたジャンル名
+   COLOUR and TYPE: コバルト地＋黄ラベル＋コーラル。Dela Gothic One / Zen Kaku Gothic New
+   LAYOUT: 小さな見出し→盤とジャンルカード→リンク→履歴 */
+:root{color-scheme:light dark;--bg:light-dark(#1f3fd1,#0e1d6e);--ink:#fff;--soft:light-dark(#d8e0ff,#aab6f0);--lab:#ffd23f;--acc:#ff5a4e;--card:light-dark(#fff,#16257f);--cink:light-dark(#121a3d,#fff);--line:light-dark(#dfe4f5,#2c3c9c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.gname{font-family:"Dela Gothic One","Zen Kaku Gothic New",sans-serif;font-weight:400;line-height:1.1;text-wrap:balance;margin:0}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1180px;margin:0 auto}
+button,a.btn{font:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--lab);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px}
+header h1{font-size:clamp(28px,4.4vw,40px)}
+header p{margin:0;color:var(--soft);max-width:46ch}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center;margin-top:clamp(20px,3vw,36px)}
+.disc{position:relative;aspect-ratio:1;width:min(100%,460px);justify-self:center}
+.disc svg{width:100%;height:100%;display:block;filter:drop-shadow(0 18px 28px rgba(0,0,20,.35))}
+#rec{transform-origin:50% 50%;transform-box:fill-box}
+#rec.spin{animation:spin .9s cubic-bezier(.25,.1,.2,1)}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(1080deg)}}
+.card{background:var(--card);color:var(--cink);border-radius:22px;padding:clamp(20px,3vw,32px);box-shadow:0 14px 0 rgba(0,0,30,.18)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tag{font-size:13px;padding:3px 10px;border-radius:99px;background:light-dark(#eef1ff,#22339a);white-space:nowrap}
+.gname{font-size:clamp(32px,5vw,52px);overflow-wrap:anywhere}
+.artist{margin:8px 0 0;font-size:19px;font-weight:700}
+.desc{margin:10px 0 18px;font-size:15px;opacity:.8}
+.go{display:flex;flex-wrap:wrap;gap:10px}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--line);color:inherit;text-decoration:none;font-weight:700;font-size:15px}
+a.btn:hover{border-color:var(--acc)}
+a.btn.yt{background:var(--acc);border-color:var(--acc);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}
+#draw{min-height:56px;padding:0 30px;border:0;border-radius:99px;background:var(--lab);color:#1a1a1a;font-family:"Dela Gothic One",sans-serif;font-size:20px;box-shadow:0 6px 0 #c99d00;transition:transform .08s}
+#draw:active{transform:translateY(4px);box-shadow:0 2px 0 #c99d00}
+#fav{min-height:44px;padding:0 16px;border-radius:99px;border:2px solid var(--soft);background:transparent;color:var(--ink);font-weight:700}
+#fav[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
+.count{color:var(--soft);font-size:14px}
+.empty .gname{font-size:clamp(26px,4vw,38px)}
+@media(max-width:700px){.stage{grid-template-columns:minmax(0,1fr)}.disc{width:min(78vw,340px)}}
+</style>
+<section class="band"><div class="wrap">
+  <header>
+    <h1>ランダム・ディガー</h1>
+    <p>好みも再生履歴も一切見ません。世界のジャンルを均等にシャッフルして、その中から1曲だけ引きます。</p>
+  </header>
+  <div class="stage">
+    <div class="disc" aria-hidden="true">
+      <svg viewBox="0 0 400 400">
+        <defs>
+          <radialGradient id="vg" cx="38%" cy="32%" r="80%"><stop offset="0" stop-color="#3a3a46"/><stop offset=".55" stop-color="#121218"/><stop offset="1" stop-color="#050507"/></radialGradient>
+          <linearGradient id="sh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
+        </defs>
+        <g id="rec">
+          <circle cx="200" cy="200" r="196" fill="url(#vg)"/>
+          <g id="grooves" fill="none" stroke="#fff" stroke-opacity=".07"></g>
+          <circle cx="200" cy="200" r="76" fill="#ffd23f"/>
+          <circle cx="200" cy="200" r="76" fill="none" stroke="#c99d00" stroke-width="3"/>
+          <path d="M200 132a68 68 0 0 1 0 136" fill="#ff5a4e" opacity=".9"/>
+          <text id="lbl" x="200" y="186" text-anchor="middle" font-family="Dela Gothic One,sans-serif" font-size="15" fill="#1a1a1a">？</text>
+          <text id="lbl2" x="200" y="230" text-anchor="middle" font-family="Zen Kaku Gothic New,sans-serif" font-size="11" fill="#1a1a1a">SIDE RANDOM</text>
+          <circle cx="200" cy="200" r="7" fill="#0e1d6e"/>
+        </g>
+        <circle cx="200" cy="200" r="196" fill="url(#sh)" pointer-events="none"/>
+      </svg>
+    </div>
+    <div>
+      <article class="card empty" id="card" aria-live="polite">
+        <div class="meta"><span class="tag">まだ何も引いていません</span></div>
+        <h2 class="gname">ボタンを押すと、知らない1曲が出ます</h2>
+        <p class="desc">曲名とアーティスト名で、YouTube・Spotify・Apple Musicをそのまま検索できます。</p>
+      </article>
+      <div class="row">
+        <button id="draw" type="button">針を落とす</button>
+        <button id="fav" type="button" aria-pressed="false" hidden>♥ 気に入った</button>
+        <span class="count" id="count"></span>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.hist{background:light-dark(#f6f7fc,#0a1550);color:var(--cink)}
+.hist h2{font-size:clamp(22px,3vw,30px);margin-bottom:6px}
+.hist .sub{margin:0 0 18px;color:light-dark(#4a5278,#aab6f0)}
+.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px}
+.cols h3{font-size:16px;margin:0 0 10px}
+ol,ul{list-style:none;margin:0;padding:0}
+li.it{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+li.it a{color:inherit;font-weight:700;text-decoration:none}li.it a:hover{text-decoration:underline}
+li.it .by{font-weight:400;opacity:.75}
+li.it small{color:light-dark(#5a6288,#9aa6e0);white-space:nowrap}
+.none{color:light-dark(#5a6288,#9aa6e0);font-size:15px}
+#reset{margin-top:18px;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--line);background:transparent;color:inherit;font:inherit}
+@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band hist"><div class="wrap">
+  <h2>これまでに出会った曲</h2>
+  <p class="sub">記録はこの端末のブラウザにだけ残ります。抽選には一切使いません。</p>
+  <div class="cols">
+    <div><h3>履歴（新しい順）</h3><ol id="hist"></ol></div>
+    <div><h3>♥ 気に入ったもの</h3><ul id="favs"></ul></div>
+  </div>
+  <button id="reset" type="button">履歴と山札をリセット</button>
+</div></section>
+
+<script>
+{
+// [ジャンル, 説明, 地域, 時代, "アーティスト::曲名|アーティスト::曲名"]
+const G=[
+["Highlife","ギターとホーンが陽気に絡むダンス音楽","ガーナ","1920s〜","E.T. Mensah::All for You|Victor Olaiya::Omo Pupa|Ebo Taylor::Love and Death"],
+["Afrobeat","フェラ・クティが築いた長尺ファンク","ナイジェリア","1970s〜","Fela Kuti::Zombie|Fela Kuti::Water No Get Enemy|Fela Kuti::Lady"],
+["Afrobeats","いまの西アフリカ発ポップ","ナイジェリア／ガーナ","2010s〜","Wizkid::Essence|Burna Boy::Last Last|Rema::Calm Down|Davido::Fall"],
+["Amapiano","ログドラムの低音が転がるハウス派生","南アフリカ","2010s〜","Tyla::Water|Focalistic::Ke Star|Kabza De Small & DJ Maphorisa::Sponono"],
+["Gqom","重く暗いミニマルなクラブ音楽","南アフリカ","2010s〜","Babes Wodumo::Wololo|Distruction Boyz::Omunye"],
+["Kwaito","スローなハウス由来のポップ","南アフリカ","1990s〜","Mandoza::Nkalakatha|Boom Shaka::It's About Time"],
+["Congolese Rumba","きらびやかなギターのダンス音楽","コンゴ","1950s〜","Franco & TPOK Jazz::Mario|Tabu Ley Rochereau::Mokolo Nakokufa"],
+["Mbalax","サバール太鼓が跳ねるポップ","セネガル","1970s〜","Youssou N'Dour::Immigrés|Youssou N'Dour::Set"],
+["Desert Blues","トゥアレグのギター・ブルース","マリ／ニジェール","1980s〜","Tinariwen::Cler Achel|Ali Farka Touré & Ry Cooder::Diaraby|Bombino::Azamane Tiliade"],
+["Ethio-Jazz","エチオピア音階で奏でるジャズ","エチオピア","1960s〜","Mulatu Astatke::Yègèllé Tezeta|Mulatu Astatke::Yekermo Sew"],
+["Raï","アルジェリアの大衆歌謡","アルジェリア","1920s〜","Khaled::Didi|Khaled::Aïcha"],
+["Mahraganat","エレクトロな下町ラップ","エジプト","2000s〜","Hassan Shakosh & Omar Kamal::Bint El Giran"],
+["Taarab","アラブと東アフリカが混ざった歌謡","タンザニア","19世紀〜","Bi Kidude::Muhogo wa Jang'ombe"],
+["Kuduro","激しいエレクトロ・ダンス","アンゴラ","1980s〜","Buraka Som Sistema::Kalemba (Wegue Wegue)|Don Omar & Lucenzo::Danza Kuduro"],
+["Morna","哀愁ただようゆったりした歌","カーボベルデ","19世紀〜","Cesária Évora::Sodade|Cesária Évora::Petit Pays"],
+["Fado","サウダージを歌い上げる歌謡","ポルトガル","19世紀〜","Amália Rodrigues::Barco Negro|Amália Rodrigues::Estranha Forma de Vida|Mariza::Ó Gente da Minha Terra"],
+["Flamenco","ギター・歌・手拍子の芸能","スペイン","18世紀〜","Paco de Lucía::Entre dos aguas|Camarón de la Isla::La leyenda del tiempo|Rosalía::Malamente"],
+["Rebetiko","港町に生まれたブズーキの歌","ギリシャ","1920s〜","Markos Vamvakaris::Frangosyriani|Vasilis Tsitsanis::Synnefiasmeni Kyriaki"],
+["Klezmer","クラリネットが泣くユダヤ系器楽","東欧","伝統","The Klezmatics::Ale Brider"],
+["Balkan Brass","ブラス隊の高速演奏","セルビア／ルーマニア","伝統","Goran Bregović::Kalashnikov|Fanfare Ciocărlia::Asfalt Tango"],
+["Yugoslav Folk-pop","民謡とポップの融合","旧ユーゴスラビア","1980s〜","Lepa Brena::Jugoslovenka"],
+["Chanson","言葉を大切にする歌","フランス","19世紀〜","Édith Piaf::La Vie en rose|Jacques Brel::Ne me quitte pas|Serge Gainsbourg::La Javanaise"],
+["Yé-yé","60年代のフレンチポップ","フランス","1960s","France Gall::Poupée de cire, poupée de son|Françoise Hardy::Tous les garçons et les filles|Sylvie Vartan::La plus belle pour aller danser"],
+["Krautrock","反復ビートの実験ロック","ドイツ","1970s","Neu!::Hallogallo|Can::Vitamin C|Kraftwerk::Autobahn"],
+["Schlager","親しみやすい大衆歌謡","ドイツ語圏","1950s〜","Helene Fischer::Atemlos durch die Nacht|Udo Jürgens::Griechischer Wein|Andrea Berg::Du hast mich tausendmal belogen"],
+["Italo Disco","シンセ主体のディスコ","イタリア","1980s","Gazebo::I Like Chopin|Ryan Paris::Dolce Vita|Baltimora::Tarzan Boy"],
+["Canzone Napoletana","ナポリの歌","イタリア","19世紀〜","Enrico Caruso::'O sole mio|Renato Carosone::Tu vuò fà l'americano"],
+["Joik","サーミの伝統的な歌唱","北欧","伝統","Mari Boine::Gula Gula|KEiiNO::Spirit in the Sky"],
+["Polka","2拍子の軽快な舞曲","中欧","19世紀〜","Frankie Yankovic::Just Because|Will Glahé::Beer Barrel Polka"],
+["Gabber","超高速のハードコア・テクノ","オランダ","1990s","Hakkûhbar::Gabbertje|Party Animals::Have You Ever Been Mellow"],
+["Hardstyle","歪んだキックのダンス音楽","オランダ","2000s〜","Headhunterz::Dragonborn|Brennan Heart & Wildstylez::Lose My Mind"],
+["UK Garage","跳ねる2ステップのクラブ音楽","イギリス","1990s","Artful Dodger & Craig David::Re-Rewind|Sweet Female Attitude::Flowers|MJ Cole::Sincere|Shanks & Bigfoot::Sweet Like Chocolate"],
+["Grime","140BPMの英国ラップ","イギリス","2000s〜","Dizzee Rascal::I Luv U|Wiley::Wot Do U Call It?|Skepta::Shutdown|Stormzy::Shut Up"],
+["Drum and Bass","高速ブレイクビーツと重低音","イギリス","1990s〜","Goldie::Inner City Life|Roni Size & Reprazent::Brown Paper Bag|Pendulum::Tarantula"],
+["Jungle","ラガ要素の入ったブレイクビーツ","イギリス","1990s","M-Beat::Incredible|Shy FX & UK Apachi::Original Nuttah"],
+["Dubstep","ハーフテンポの重低音","イギリス","2000s〜","Skream::Midnight Request Line|Burial::Archangel|Benga & Coki::Night"],
+["Trip Hop","スローで暗いビート","イギリス","1990s","Massive Attack::Teardrop|Portishead::Glory Box|Tricky::Overcome"],
+["Shoegaze","轟音ギターの浮遊感","イギリス","1980s〜","My Bloody Valentine::Only Shallow|Slowdive::Alison|Ride::Vapour Trail"],
+["Britpop","90年代の英国ギターポップ","イギリス","1990s","Oasis::Wonderwall|Blur::Parklife|Pulp::Common People"],
+["Post-punk","パンク後の実験的なロック","イギリス","1970s〜","Joy Division::Love Will Tear Us Apart|Gang of Four::Damaged Goods|Siouxsie and the Banshees::Spellbound"],
+["Northern Soul","60年代ソウルで踊る英国のシーン","イギリス","1960s〜","Gloria Jones::Tainted Love|Frank Wilson::Do I Love You (Indeed I Do)|Dobie Gray::Out on the Floor"],
+["Delta Blues","弾き語りのブルースの原点","アメリカ","1920s〜","Robert Johnson::Cross Road Blues|Son House::Death Letter|Charley Patton::Pony Blues"],
+["Bluegrass","バンジョーとフィドルの速弾き","アメリカ","1940s〜","Bill Monroe::Blue Moon of Kentucky|Flatt & Scruggs::Foggy Mountain Breakdown|Ralph Stanley::O Death"],
+["Gospel","教会の合唱音楽","アメリカ","1930s〜","Mahalia Jackson::Move On Up a Little Higher|Sister Rosetta Tharpe::Up Above My Head|The Edwin Hawkins Singers::Oh Happy Day|Kirk Franklin::Stomp"],
+["Doo-wop","コーラス中心の歌謡","アメリカ","1950s","The Penguins::Earth Angel|The Chords::Sh-Boom|The Five Satins::In the Still of the Night"],
+["Bebop","高速で複雑なジャズ","アメリカ","1940s","Charlie Parker::Ko-Ko|Dizzy Gillespie::Salt Peanuts|Thelonious Monk::'Round Midnight"],
+["Free Jazz","形式から自由になったジャズ","アメリカ","1960s〜","Ornette Coleman::Lonely Woman|Albert Ayler::Ghosts|John Coltrane::Ascension"],
+["Funk","16ビートのグルーヴ","アメリカ","1960s〜","James Brown::Get Up (I Feel Like Being a) Sex Machine|Parliament::Give Up the Funk (Tear the Roof off the Sucker)|Sly & the Family Stone::Thank You (Falettinme Be Mice Elf Agin)"],
+["Disco","4つ打ちのダンス音楽","アメリカ","1970s","Donna Summer::I Feel Love|Chic::Le Freak|Gloria Gaynor::I Will Survive"],
+["Chicago House","ハウスの原点","アメリカ","1980s","Frankie Knuckles::Your Love|Marshall Jefferson::Move Your Body|Mr. Fingers::Can You Feel It"],
+["Detroit Techno","機械的で未来的なテクノ","アメリカ","1980s","Rhythim Is Rhythim::Strings of Life|Inner City::Good Life|Cybotron::Clear"],
+["Footwork","160BPMの細かく刻むリズム","アメリカ","2000s〜","DJ Rashad::Feelin'"],
+["Jersey Club","速く跳ねるクラブ音楽","アメリカ","2000s〜","Lil Uzi Vert::Just Wanna Rock|Cookiee Kawaii::Vibe (If I Back It Up)"],
+["Miami Bass","808の重低音で踊るラップ","アメリカ","1980s","2 Live Crew::Me So Horny|95 South::Whoot, There It Is"],
+["G-funk","シンセが滑る西海岸ラップ","アメリカ","1990s","Dr. Dre::Nuthin' but a 'G' Thang|Warren G & Nate Dogg::Regulate|Snoop Dogg::Gin and Juice"],
+["Boom Bap","サンプル主体のヒップホップ","アメリカ","1990s","Nas::N.Y. State of Mind|Gang Starr::Mass Appeal|Pete Rock & CL Smooth::They Reminisce Over You (T.R.O.Y.)"],
+["Trap","808と細かいハイハット","アメリカ","2000s〜","Migos::Bad and Boujee|Future::Mask Off|Travis Scott::SICKO MODE"],
+["Phonk","メンフィス・ラップ由来の暗いビート","アメリカ／ロシアほか","2010s〜","Kordhell::Murder in My Mind|DVRST::Close Eyes|Three 6 Mafia::Tear da Club Up '97"],
+["Zydeco","アコーディオンのクレオール音楽","アメリカ","1950s〜","Boozoo Chavis::Paper in My Shoe|Buckwheat Zydeco::Ma 'Tit Fille"],
+["Tejano","テキサスのメキシコ系音楽","アメリカ","1920s〜","Selena::Bidi Bidi Bom Bom|Selena::Como la Flor"],
+["Emo","感情をぶつけるロック","アメリカ","1980s〜","Sunny Day Real Estate::Seven|American Football::Never Meant|Jimmy Eat World::The Middle|My Chemical Romance::Helena"],
+["Grunge","ざらついたシアトルのロック","アメリカ","1990s","Nirvana::Smells Like Teen Spirit|Soundgarden::Black Hole Sun|Alice in Chains::Would?"],
+["Math Rock","変拍子だらけのロック","アメリカ／日本ほか","1990s〜","toe::グッドバイ|Battles::Atlas|tricot::99.974°C"],
+["Ragtime","跳ねるピアノ曲","アメリカ","1890s〜","Scott Joplin::Maple Leaf Rag|Scott Joplin::The Entertainer"],
+["Dixieland","初期のニューオーリンズ・ジャズ","アメリカ","1910s〜","Original Dixieland Jass Band::Livery Stable Blues|King Oliver's Creole Jazz Band::Dipper Mouth Blues|Louis Armstrong & His Hot Five::West End Blues"],
+["Barbershop","4声の無伴奏コーラス","アメリカ","1900s〜","The Buffalo Bills::Lida Rose"],
+["Honky-tonk","酒場のカントリー","アメリカ","1940s〜","Hank Williams::Your Cheatin' Heart|Kitty Wells::It Wasn't God Who Made Honky Tonk Angels|Lefty Frizzell::If You've Got the Money (I've Got the Time)"],
+["Exotica","架空の南国サウンド","アメリカ","1950s","Martin Denny::Quiet Village|Arthur Lyman::Taboo"],
+["Vaporwave","80年代素材の遅回しコラージュ","インターネット","2010s〜","Macintosh Plus::リサフランク420 / 現代のコンピュー|Blank Banshee::Teen Pregnancy"],
+["Hyperpop","過剰に加工されたポップ","インターネット","2010s〜","100 gecs::money machine|SOPHIE::Immaterial|Charli XCX::Vroom Vroom"],
+["Lo-fi Hip Hop","ゆるく揺れるビート","日本／インターネット","2000s〜","Nujabes::Aruarian Dance|Nujabes::Feather"],
+["Chiptune","ゲーム機の音源で作る音楽","世界","1980s〜","Anamanaguchi::Endless Fantasy|YMCK::Magical 8bit Tour"],
+["Minimal Music","短い反復が少しずつ変わる現代音楽","アメリカ","1960s〜","Steve Reich::Music for 18 Musicians|Philip Glass::Opening (Glassworks)|Terry Riley::In C"],
+["Musique Concrète","録音素材を加工して作る音楽","フランス","1940s〜","Pierre Schaeffer::Étude aux chemins de fer|Pierre Henry::Psyché Rock"],
+["Gregorian Chant","単旋律の聖歌","ヨーロッパ","中世","Benedictine Monks of Santo Domingo de Silos::Puer natus est nobis"],
+["Baroque","対位法と通奏低音の音楽","ヨーロッパ","17〜18世紀","J.S. Bach::Brandenburg Concerto No. 3|Antonio Vivaldi::The Four Seasons: Spring|Henry Purcell::Dido's Lament"],
+["Ambient","空間に溶け込む音楽","イギリスほか","1970s〜","Brian Eno::1/1|Harold Budd & Brian Eno::First Light"],
+["Drone","持続音で作る音楽","世界","1960s〜","William Basinski::dlp 1.1|Sunn O)))::It Took the Night to Believe"],
+["Japanoise","ノイズそのものを表現にした日本のシーン","日本","1970s〜","Merzbow::Woodpecker No. 1"],
+["Black Metal","トレモロ奏法と絶叫","ノルウェー","1990s〜","Mayhem::Freezing Moon|Darkthrone::Transilvanian Hunger|Emperor::I Am the Black Wizards"],
+["Doom Metal","遅く重いメタル","イギリス／スウェーデン","1970s〜","Black Sabbath::Black Sabbath|Candlemass::Solitude|Electric Wizard::Funeralopolis"],
+["Post-rock","器楽で大きく盛り上がるロック","世界","1990s〜","Sigur Rós::Hoppípolla|Explosions in the Sky::Your Hand in Mine|Mogwai::Mogwai Fear Satan"],
+["Psytrance","うねる高速トランス","インド・ゴア／イスラエル","1990s〜","Infected Mushroom::Becoming Insane|Astrix::Deep Jungle Walk|Vini Vici::The Tribe"],
+["Library Music","放送用のストック音源","イギリスほか","1960s〜","Keith Mansfield::Funky Fanfare|The Mohawks::The Champ"],
+["Sea Shanty","船乗りの労働歌","イギリスほか","19世紀〜","Nathan Evans::Wellerman"],
+["Bossa Nova","ささやく歌とギター","ブラジル","1950s〜","João Gilberto::Chega de Saudade|Stan Getz & João Gilberto::The Girl from Ipanema|Elis Regina & Tom Jobim::Águas de Março"],
+["Samba","打楽器が熱いカーニバルの音楽","ブラジル","1910s〜","Cartola::O Mundo É um Moinho|Jorge Ben::Mas Que Nada|Zeca Pagodinho::Deixa a Vida Me Levar"],
+["Forró","アコーディオンの北東部ダンス","ブラジル","伝統","Luiz Gonzaga::Asa Branca|Dominguinhos::Eu Só Quero um Xodó"],
+["Baile Funk","リオ発の重低音ダンス","ブラジル","1980s〜","Bonde do Tigrão::Cerol na Mão|MC Kevinho::Olha a Explosão|MC Fioti::Bum Bum Tam Tam"],
+["Tropicália","サイケと伝統の融合","ブラジル","1960s","Os Mutantes::A Minha Menina|Caetano Veloso::Alegria, Alegria|Gilberto Gil::Domingo no Parque|Gal Costa::Baby"],
+["Tango","バンドネオンの哀愁","アルゼンチン","19世紀〜","Carlos Gardel::Por una Cabeza|Astor Piazzolla::Libertango|Juan D'Arienzo::La Cumparsita"],
+["Chacarera","6/8拍子のフォルクローレ","アルゼンチン","伝統","Atahualpa Yupanqui::Chacarera de las piedras"],
+["Nueva Canción","社会を歌うフォーク","チリほか","1960s〜","Víctor Jara::Te Recuerdo Amanda|Violeta Parra::Gracias a la Vida|Mercedes Sosa::Gracias a la Vida"],
+["Cumbia","2拍子で揺れるダンス音楽","コロンビア／メキシコ","伝統〜","Celso Piña::Cumbia Sobre el Río|Los Ángeles Azules::Cómo Te Voy a Olvidar"],
+["Vallenato","アコーディオンの歌謡","コロンビア","伝統〜","Carlos Vives::La Gota Fría"],
+["Salsa","ニューヨーク発のラテンダンス","アメリカ／カリブ","1960s〜","Héctor Lavoe::El Cantante|Celia Cruz::La Vida Es un Carnaval|Willie Colón & Rubén Blades::Pedro Navaja"],
+["Son Cubano","サルサの源流","キューバ","19世紀〜","Buena Vista Social Club::Chan Chan|Trío Matamoros::Son de la Loma"],
+["Bolero","ゆったりした恋歌","キューバ／メキシコ","19世紀〜","Eydie Gormé & Trío Los Panchos::Sabor a Mí|Luis Miguel::Contigo en la Distancia"],
+["Bachata","ギターの恋歌","ドミニカ共和国","1960s〜","Aventura::Obsesión|Romeo Santos::Propuesta Indecente|Juan Luis Guerra::Burbujas de Amor"],
+["Merengue","高速2拍子のダンス","ドミニカ共和国","19世紀〜","Juan Luis Guerra::Ojalá Que Llueva Café|Wilfrido Vargas::El Jardinero|Elvis Crespo::Suavemente"],
+["Reggaeton","デンボウのリズムで踊る","プエルトリコ","1990s〜","Daddy Yankee::Gasolina|Don Omar::Dile|Bad Bunny::Tití Me Preguntó"],
+["Ska","裏打ちの軽快な音楽","ジャマイカ","1950s〜","The Skatalites::Guns of Navarone|Prince Buster::Al Capone|Millie Small::My Boy Lollipop"],
+["Rocksteady","スカより遅く甘い","ジャマイカ","1960s","Alton Ellis::Rock Steady|The Paragons::The Tide Is High|Phyllis Dillon::Perfidia"],
+["Dub","エコーとリバーブで再構築","ジャマイカ","1960s〜","Augustus Pablo::King Tubby Meets Rockers Uptown"],
+["Dancehall","デジタルのリディムで歌う","ジャマイカ","1980s〜","Shabba Ranks::Mr. Loverman|Beenie Man::Who Am I|Sean Paul::Get Busy"],
+["Calypso","風刺の効いた歌","トリニダード・トバゴ","20世紀初頭〜","Lord Kitchener::London Is the Place for Me|Mighty Sparrow::Jean and Dinah|Harry Belafonte::Day-O (The Banana Boat Song)"],
+["Soca","カーニバルの高速ダンス","トリニダード・トバゴ","1970s〜","Arrow::Hot Hot Hot|Bunji Garlin::Differentology|Kes::Wotless"],
+["Kompa","ゆったりした舞曲","ハイチ","1950s〜","Tabou Combo::New York City"],
+["Mariachi","トランペットとバイオリンの楽団","メキシコ","伝統〜","Vicente Fernández::El Rey|Mariachi Vargas de Tecalitlán::El Son de la Negra"],
+["Corridos Tumbados","トラップの影響を受けた現代コリード","メキシコ","2010s〜","Natanael Cano::Amor Tumbado|Eslabon Armado & Peso Pluma::Ella Baila Sola|Junior H::Y Lloro"],
+["Chicha","サイケなペルー版クンビア","ペルー","1960s〜","Los Mirlos::Sonido Amazónico|Juaneco y Su Combo::Vacilando con Ayahuasca"],
+["Hawaiian Slack-key","弦を緩めて弾くギター","ハワイ","19世紀〜","Gabby Pahinui::Hi'ilawe"],
+["Enka","こぶしを効かせた歌謡","日本","1960s〜","美空ひばり::川の流れのように|石川さゆり::津軽海峡・冬景色|北島三郎::まつり"],
+["City Pop","都会的な80年代ポップ","日本","1980s","竹内まりや::プラスティック・ラブ|松原みき::真夜中のドア〜stay with me|山下達郎::RIDE ON TIME"],
+["Shibuya-kei","渋谷系のおしゃれポップ","日本","1990s","Pizzicato Five::東京は夜の七時|Flipper's Guitar::恋とマシンガン|小沢健二::ラブリー"],
+["Min'yō","日本各地の民謡","日本","伝統","伊藤多喜雄::TAKIO'S ソーラン節"],
+["Gagaku","宮廷で受け継がれた雅楽","日本","古代〜","宮内庁楽部::越天楽"],
+["Shima-uta","三線で歌う沖縄の島唄","沖縄","伝統〜","喜納昌吉&チャンプルーズ::ハイサイおじさん|ネーネーズ::黄金の花"],
+["Visual Kei","見た目も表現にするロック","日本","1980s〜","X JAPAN::紅|LUNA SEA::ROSIER"],
+["Denpa Song","中毒性の高い電波ソング","日本","2000s","MOSAIC.WAV::ガチャガチャきゅ〜と・ふぃぎゅ@メイト"],
+["Trot","韓国の演歌的歌謡","韓国","1910s〜","나훈아 (Na Hoon-a)::테스형!|장윤정 (Jang Yoon-jeong)::어머나|임영웅 (Lim Young-woong)::이제 나만 믿어요"],
+["Pansori","唄い手と太鼓の語り物","韓国","18世紀〜","안숙선 (Ahn Sook-sun)::춘향가 (Chunhyangga)|이날치 (LEENALCHI)::범 내려온다 (Tiger Is Coming)"],
+["Mandopop","中国語のポップ","中国／台湾","1970s〜","鄧麗君 (Teresa Teng)::月亮代表我的心|周杰倫 (Jay Chou)::晴天"],
+["Cantopop","広東語のポップ","香港","1970s〜","張國榮 (Leslie Cheung)::風繼續吹|Beyond::海闊天空|許冠傑 (Sam Hui)::半斤八兩"],
+["Peking Opera","京劇の歌と楽器","中国","18世紀〜","梅蘭芳 (Mei Lanfang)::貴妃醉酒"],
+["Gamelan","青銅の打楽器による合奏","インドネシア","伝統","Balinese Gamelan Gong Kebyar::Hujan Mas|Javanese Gamelan::Ladrang Wilujeng"],
+["Dangdut","インドとマレーが混ざった歌謡","インドネシア","1970s〜","Rhoma Irama::Begadang|Via Vallen::Sayang"],
+["Kroncong","ポルトガル由来の弦楽歌謡","インドネシア","16世紀〜","Gesang::Bengawan Solo"],
+["Hindustani Classical","ラーガとターラの即興","北インド","古典","Ravi Shankar::Raga Jog|Hariprasad Chaurasia::Raga Ahir Bhairav"],
+["Carnatic Music","南インドの古典音楽","南インド","古典","M.S. Subbulakshmi::Kurai Ondrum Illai|M.S. Subbulakshmi::Bhaja Govindam"],
+["Qawwali","スーフィーの宗教歌","パキスタン／インド","13世紀〜","Nusrat Fateh Ali Khan::Mustt Mustt|Nusrat Fateh Ali Khan::Tumhe Dillagi|Sabri Brothers::Bhar Do Jholi Meri"],
+["Bhangra","ドール太鼓が響くパンジャブ音楽","インド／パキスタン","伝統〜","Daler Mehndi::Tunak Tunak Tun|Panjabi MC::Mundian To Bach Ke|Malkit Singh::Gur Nalon Ishq Mitha"],
+["Filmi","インド映画の歌","インド","1930s〜","Lata Mangeshkar::Lag Jaa Gale|Sukhwinder Singh & Sapna Awasthi::Chaiyya Chaiyya|Kishore Kumar::Mere Sapno Ki Rani"],
+["Baul","放浪する吟遊詩人の歌","ベンガル","伝統","Lalon (Baul song)::Khachar Bhitor Ochin Pakhi"],
+["Mugham","アゼルバイジャンの旋法音楽","アゼルバイジャン","古典","Alim Qasimov::Segah"],
+["Arabesk","トルコの哀愁歌謡","トルコ","1960s〜","Orhan Gencebay::Batsın Bu Dünya|Müslüm Gürses::Affet"],
+["Anatolian Rock","トルコ民謡とサイケロック","トルコ","1960s〜","Barış Manço::Dağlar Dağlar|Erkin Koray::Cemalim|Selda Bağcan::Yaz Gazeteci Yaz|Altın Gün::Goca Dünya"],
+["Persian Classical","ダストガー旋法の古典音楽","イラン","古典","Mohammad-Reza Shajarian::Morgh-e Sahar"],
+["Tuvan Throat Singing","倍音を響かせるホーメイ","トゥヴァ","伝統","Huun-Huur-Tu::Kongurei"],
+["Mongolian Folk Rock","喉歌と馬頭琴のロック","モンゴル","2010s〜","The HU::Wolf Totem|The HU::Yuve Yuve Yu"]
+].map(g=>({n:g[0],d:g[1],r:g[2],e:g[3],t:g[4].split("|").map(s=>{const[a,b]=s.split("::");return{a,s:b}})}));
+const N=G.length,T=G.reduce((x,g)=>x+g.t.length,0),KEY="rdig2";
+const $=id=>document.getElementById(id);
+$("grooves").innerHTML=Array.from({length:22},(_,i)=>`<circle cx="200" cy="200" r="${88+i*5}"/>`).join("");
+let st={deck:[],hist:[],favs:[]};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.deck))st=s}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+// 山札: まずジャンルを均等に選び（一巡するまで重複なし）、その中の曲を均等に選ぶ
+const newDeck=()=>{const d=[...Array(N).keys()];for(let i=N-1;i>0;i--){const j=rnd(i+1);[d[i],d[j]]=[d[j],d[i]]}return d};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cut=(s,n)=>s.length>n?s.slice(0,n-1)+"…":s;
+const links=(g,t)=>{const q=encodeURIComponent(`${t.a} ${t.s}`);return[
+ ["yt","YouTubeで聴く",`https://www.youtube.com/results?search_query=${q}`],
+ ["","Spotify",`https://open.spotify.com/search/${q}`],
+ ["","Apple Music",`https://music.apple.com/jp/search?term=${q}`],
+ ["","ジャンル解説",`https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(g.n)}`]]};
+let cur=null;
+const key=(i,k)=>`${i}-${k}`;
+function show(i,k){
+  cur={i,k};const g=G[i],t=g.t[k],c=$("card");c.classList.remove("empty");
+  c.innerHTML=`<div class="meta"><span class="tag">${esc(g.n)}</span><span class="tag">${esc(g.r)}</span><span class="tag">${esc(g.e)}</span></div>
+  <h2 class="gname">${esc(t.s)}</h2><p class="artist">${esc(t.a)}</p><p class="desc">${esc(g.n)}：${esc(g.d)}</p>
+  <div class="go">${links(g,t).map(([c2,l,u])=>`<a class="btn ${c2}" href="${esc(u)}" target="_blank" rel="noopener">${l}</a>`).join("")}</div>`;
+  $("lbl").textContent=cut(t.s,13);$("lbl2").textContent=cut(t.a,18);
+  const f=$("fav");f.hidden=false;f.setAttribute("aria-pressed",st.favs.includes(key(i,k)));
+  render();
+}
+function render(){
+  const met=new Set(st.hist.map(h=>h.i)).size;
+  $("count").textContent=`${met} / ${N} ジャンル・全${T}曲`;
+  const li=(i,k,sub)=>{const g=G[i],t=g&&g.t[k];if(!t)return"";return`<li class="it"><a href="${esc(links(g,t)[0][2])}" target="_blank" rel="noopener">${esc(t.s)}<span class="by"> — ${esc(t.a)}</span></a><small>${esc(sub)}</small></li>`};
+  $("hist").innerHTML=st.hist.length?st.hist.slice(0,30).map(h=>li(h.i,h.k,`${G[h.i]?G[h.i].n:""} ・ ${h.d}`)).join(""):`<li class="none">まだありません。上のボタンから1曲目をどうぞ。</li>`;
+  $("favs").innerHTML=st.favs.length?st.favs.map(s=>{const[i,k]=s.split("-").map(Number);return li(i,k,G[i]?G[i].n:"")}).join(""):`<li class="none">気に入った曲は ♥ で残せます。</li>`;
+}
+$("draw").addEventListener("click",()=>{
+  if(!st.deck.length)st.deck=newDeck();
+  const i=st.deck.pop(),k=rnd(G[i].t.length);
+  const now=new Date(),d=`${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+  st.hist.unshift({i,k,d});st.hist=st.hist.slice(0,200);save();
+  const r=$("rec");r.classList.remove("spin");void r.getBoundingClientRect();r.classList.add("spin");
+  show(i,k);
+});
+$("fav").addEventListener("click",()=>{
+  if(!cur)return;const s=key(cur.i,cur.k),x=st.favs.indexOf(s);
+  if(x<0)st.favs.unshift(s);else st.favs.splice(x,1);
+  save();$("fav").setAttribute("aria-pressed",x<0);render();
+});
+$("reset").addEventListener("click",()=>{st={deck:[],hist:[],favs:[]};save();render()});
+render();
+}
+</script>
+</body>
+</html>
