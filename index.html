@@ -181,7 +181,7 @@ const slim=t=>({id:t.trackId,n:t.trackName,a:t.artistName,g:t.primaryGenreName,u
 function show(t){
   cur=t;
   const yr=(t.releaseDate||"").slice(0,4);
-  $("card").innerHTML=`<div class="meta"><span class="tag">${esc(t.primaryGenreName)}</span>${yr?`<span class="tag">${esc(yr)}年</span>`:""}${t.country?`<span class="tag">${esc(t.country)}</span>`:""}</div>
+  $("card").innerHTML=`<div class="meta"><span class="tag">${esc(t.primaryGenreName)}</span>${yr?`<span class="tag">${esc(yr)}年</span>`:""}</div>
   <h2 class="gname">${esc(t.trackName)}</h2><p class="artist">${esc(t.artistName)}</p><p class="desc">${esc(t.collectionName||"")}</p>
   <div class="player"><button id="pp" type="button" aria-label="再生">▶</button><div class="bar"><i id="pg"></i></div><span class="time" id="tm">0:30</span></div>
   <div class="go">${links(t).map(([c,l,u])=>`<a class="btn ${c}" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join("")}</div>`;
