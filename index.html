@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ランダム・ディガー</title>
+<meta name="description" content="好みも履歴も見ずに、世界中のジャンルから1曲をランダムに引く音楽発見サイト">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 遊び心のあるレコード店の「おまかせ一枚」
+   IDEA: 中身の見えない福袋レコード。針を落とすまで何が出るか分からない
+   PICTURE: 大きく回るアナログ盤。ラベルに引いた曲のジャケット
+   COLOUR and TYPE: コバルト地＋黄ラベル＋コーラル。Dela Gothic One / Zen Kaku Gothic New
+   LAYOUT: 小さな見出し→盤と曲カード→プレビュー操作→履歴 */
+:root{color-scheme:light dark;--bg:light-dark(#1f3fd1,#0e1d6e);--ink:#fff;--soft:light-dark(#d8e0ff,#aab6f0);--lab:#ffd23f;--acc:#ff5a4e;--card:light-dark(#fff,#16257f);--cink:light-dark(#121a3d,#fff);--line:light-dark(#dfe4f5,#2c3c9c);--mute:light-dark(#4a5278,#aab6f0)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.gname{font-family:"Dela Gothic One","Zen Kaku Gothic New",sans-serif;font-weight:400;line-height:1.1;text-wrap:balance;margin:0}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1180px;margin:0 auto}
+button,a.btn{font:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--lab);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px}
+header h1{font-size:clamp(28px,4.4vw,40px)}
+header p{margin:0;color:var(--soft);max-width:48ch}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center;margin-top:clamp(20px,3vw,36px)}
+.disc{position:relative;aspect-ratio:1;width:min(100%,460px);justify-self:center}
+.disc svg{width:100%;height:100%;display:block;filter:drop-shadow(0 18px 28px rgba(0,0,20,.35))}
+#rec{transform-origin:50% 50%;transform-box:fill-box;animation:turn 1.8s linear infinite;animation-play-state:paused}
+#rec.on{animation-play-state:running}
+@keyframes turn{to{transform:rotate(360deg)}}
+.card{background:var(--card);color:var(--cink);border-radius:22px;padding:clamp(20px,3vw,32px);box-shadow:0 14px 0 rgba(0,0,30,.18)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tag{font-size:13px;padding:3px 10px;border-radius:99px;background:light-dark(#eef1ff,#22339a);white-space:nowrap}
+.gname{font-size:clamp(30px,4.6vw,48px);overflow-wrap:anywhere}
+.artist{margin:8px 0 0;font-size:19px;font-weight:700}
+.desc{margin:6px 0 16px;font-size:15px;color:var(--mute)}
+.player{display:flex;align-items:center;gap:12px;margin:0 0 16px}
+#pp{width:48px;height:48px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:18px;flex:none}
+.bar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.time{font-size:13px;color:var(--mute);white-space:nowrap}
+.go{display:flex;flex-wrap:wrap;gap:10px}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--line);color:inherit;text-decoration:none;font-weight:700;font-size:15px}
+a.btn:hover{border-color:var(--acc)}
+a.btn.am{background:#111;border-color:#111;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}
+#draw{min-height:56px;padding:0 30px;border:0;border-radius:99px;background:var(--lab);color:#1a1a1a;font-family:"Dela Gothic One",sans-serif;font-size:20px;box-shadow:0 6px 0 #c99d00;transition:transform .08s}
+#draw:active{transform:translateY(4px);box-shadow:0 2px 0 #c99d00}
+#draw[disabled]{opacity:.7;cursor:wait}
+.ghost{min-height:44px;padding:0 16px;border-radius:99px;border:2px solid var(--soft);background:transparent;color:var(--ink);font-weight:700}
+#fav[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
+.count{color:var(--soft);font-size:14px}
+.auto{display:flex;align-items:center;gap:8px;color:var(--soft);font-size:14px;min-height:44px}
+.auto input{width:20px;height:20px;accent-color:var(--lab)}
+.err{color:var(--acc);font-weight:700}
+@media(max-width:700px){.stage{grid-template-columns:minmax(0,1fr)}.disc{width:min(72vw,320px)}}
+</style>
+<section class="band"><div class="wrap">
+  <header>
+    <h1>ランダム・ディガー</h1>
+    <p>好みも再生履歴も一切見ません。世界のジャンルを均等にシャッフルし、そのジャンルの実在曲から1曲を引きます。</p>
+  </header>
+  <div class="stage">
+    <div class="disc" aria-hidden="true">
+      <svg viewBox="0 0 400 400">
+        <defs>
+          <radialGradient id="vg" cx="38%" cy="32%" r="80%"><stop offset="0" stop-color="#3a3a46"/><stop offset=".55" stop-color="#121218"/><stop offset="1" stop-color="#050507"/></radialGradient>
+          <linearGradient id="sh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
+          <clipPath id="lc"><circle cx="200" cy="200" r="76"/></clipPath>
+        </defs>
+        <g id="rec">
+          <circle cx="200" cy="200" r="196" fill="url(#vg)"/>
+          <g id="grooves" fill="none" stroke="#fff" stroke-opacity=".07"></g>
+          <circle cx="200" cy="200" r="76" fill="#ffd23f"/>
+          <path d="M200 132a68 68 0 0 1 0 136" fill="#ff5a4e" opacity=".9"/>
+          <text x="200" y="206" text-anchor="middle" font-family="Dela Gothic One,sans-serif" font-size="22" fill="#1a1a1a">？</text>
+          <image id="art" x="124" y="124" width="152" height="152" clip-path="url(#lc)" preserveAspectRatio="xMidYMid slice" href=""/>
+          <circle cx="200" cy="200" r="76" fill="none" stroke="#c99d00" stroke-width="3"/>
+          <circle cx="200" cy="200" r="7" fill="#0e1d6e" stroke="#fff" stroke-opacity=".4"/>
+        </g>
+        <circle cx="200" cy="200" r="196" fill="url(#sh)" pointer-events="none"/>
+      </svg>
+    </div>
+    <div>
+      <article class="card" id="card" aria-live="polite">
+        <div class="meta"><span class="tag">まだ何も引いていません</span></div>
+        <h2 class="gname">ボタンを押すと、知らない1曲が流れます</h2>
+        <p class="desc">30秒の試聴つき。気に入ったらApple Musicでフルで、YouTube・Spotifyでも探せます。</p>
+      </article>
+      <div class="row">
+        <button id="draw" type="button">針を落とす</button>
+        <button id="same" class="ghost" type="button" hidden>同じジャンルでもう1曲</button>
+        <button id="fav" class="ghost" type="button" aria-pressed="false" hidden>♥ 気に入った</button>
+      </div>
+      <div class="row">
+        <label class="auto"><input type="checkbox" id="autoNext">試聴が終わったら次の曲を自動で引く</label>
+        <span class="count" id="count"></span>
+      </div>
+    </div>
+  </div>
+</div></section>
+<audio id="au" preload="none"></audio>
+
+<style>
+.hist{background:light-dark(#f6f7fc,#0a1550);color:var(--cink)}
+.hist h2{font-size:clamp(22px,3vw,30px);margin-bottom:6px}
+.hist .sub{margin:0 0 18px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px}
+.cols h3{font-size:16px;margin:0 0 10px}
+ol,ul{list-style:none;margin:0;padding:0}
+li.it{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+li.it a{color:inherit;font-weight:700;text-decoration:none}li.it a:hover{text-decoration:underline}
+li.it .by{font-weight:400;opacity:.75}
+li.it small{color:var(--mute);text-align:right}
+.none{color:var(--mute);font-size:15px}
+#reset{margin-top:18px;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--line);background:transparent;color:inherit;font:inherit}
+footer{margin-top:28px;font-size:13px;color:var(--mute)}footer a{color:inherit}
+@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band hist"><div class="wrap">
+  <h2>これまでに出会った曲</h2>
+  <p class="sub">記録はこの端末のブラウザにだけ残ります。抽選には一切使いません。</p>
+  <div class="cols">
+    <div><h3>履歴（新しい順）</h3><ol id="hist"></ol></div>
+    <div><h3>♥ 気に入ったもの</h3><ul id="favs"></ul></div>
+  </div>
+  <button id="reset" type="button">履歴と山札をリセット</button>
+  <footer>曲情報と試聴はApple（iTunes Search API）提供。試聴はApple Musicへのリンクとあわせて表示しています。</footer>
+</div></section>
+
+<script>
+{
+// Appleのジャンル名（genreIndex検索に使う）
+const G=["Afro-Beat","Afro-Pop","Highlife","Soukous","Zouk","Kizomba","Kuduro","Raï","Arabic","Khaleeji","Arabesque","Turkish","Israeli","Persian","Klezmer","Polka","Celtic","Celtic Folk","Fado","Flamenco","Tango","Chanson","French Pop","German Pop","German Folk","Schlager","Italian Pop","Greek","Balkan","Cajun","Zydeco","Bluegrass","Honky Tonk","Outlaw Country","Americana","Gospel","Doo Wop","Motown","Northern Soul","Funk","Disco","Neo-Soul","Quiet Storm","Bebop","Big Band","Cool Jazz","Hard Bop","Avant-Garde Jazz","Dixieland","Ragtime","Latin Jazz","Acid Jazz","Fusion","Smooth Jazz","Delta Blues","Chicago Blues","Electric Blues","Acoustic Blues","Psychedelic","Prog-Rock/Art Rock","Punk","Hardcore","Grunge","Surf","Rockabilly","Glam Rock","Goth Rock","Emo","Death Metal/Black Metal","Industrial","Shoegaze","Garage","House","Techno","Trance","Ambient","Downtempo","Dubstep","Jungle/Drum'n'bass","Breakbeat","IDM/Experimental","Electronica","Hardstyle","Lounge","Exotica","Bossa Nova","Samba","Forró","Axé","Choro","Frevo","MPB","Pagode","Sertanejo","Baile Funk","Salsa y Tropical","Merengue","Bachata","Cumbia","Vallenato","Reggaeton","Regional Mexicano","Mariachi","Ranchera","Norteño","Banda","Tejano","Calypso","Soca","Dancehall","Dub","Roots Reggae","Ska","Lovers Rock","Enka","Kayokyoku","Anime","Okinawan","K-Pop","Trot","Mandopop","Cantopop/HK-Pop","Chinese Traditional","Taiwanese Folk","Tai-Pop","Indo Pop","Dangdut","Malaysian Pop","Original Pilipino Music","Bollywood","Carnatic Classical","Hindustani Classical","Ghazals","Sufi","Qawwali","Devotional & Spiritual","Punjabi","Bhangra","Tamil","Hawaiian","Medieval Era","Renaissance","Baroque Era","Minimalism","Chant","Opera","Choral","Chamber Music","Avant-Garde","Cabaret","Barbershop","New Age","Worldbeat","South African","Latin Rap","Turntablism","Old School Rap","Dirty South","Gangsta Rap","UK Hip-Hop","Grime","Drill"];
+const N=G.length,KEY="rdig3",COUNTRIES=["JP","US"];
+const $=id=>document.getElementById(id);
+$("grooves").innerHTML=Array.from({length:22},(_,i)=>`<circle cx="200" cy="200" r="${88+i*5}"/>`).join("");
+let st={deck:[],hist:[],favs:[],seen:[]};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.deck))st=Object.assign(st,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+const newDeck=()=>{const d=[...Array(N).keys()];for(let i=N-1;i>0;i--){const j=rnd(i+1);[d[i],d[j]]=[d[j],d[i]]}return d};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// iTunes Search API は JSONP（callback引数）でブラウザから直接呼ぶ
+let cbn=0;
+function jsonp(url){return new Promise((res,rej)=>{
+  const cb="__it"+(++cbn)+"_"+rnd(1e9),s=document.createElement("script");
+  const clean=()=>{clearTimeout(t);try{delete window[cb]}catch(e){window[cb]=undefined}s.remove()};
+  const t=setTimeout(()=>{clean();rej(new Error("timeout"))},12000);
+  window[cb]=d=>{clean();res(d)};s.onerror=()=>{clean();rej(new Error("network"))};
+  s.src=url+"&callback="+cb;document.head.appendChild(s);
+})}
+const cache=new Map();
+async function songsFor(genre){
+  if(cache.has(genre))return cache.get(genre);
+  let list=[];
+  for(const c of COUNTRIES){
+    const d=await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(genre)}&media=music&entity=song&attribute=genreIndex&limit=200&country=${c}`);
+    list=(d.results||[]).filter(r=>r.kind==="song"&&r.previewUrl&&r.trackName);
+    if(list.length)break;
+  }
+  cache.set(genre,list);return list;
+}
+let cur=null,busy=false;
+const au=$("au");
+const links=t=>{const q=encodeURIComponent(`${t.artistName} ${t.trackName}`);return[
+ ["am","Apple Musicでフルで聴く",t.trackViewUrl],
+ ["","YouTube",`https://www.youtube.com/results?search_query=${q}`],
+ ["","Spotify",`https://open.spotify.com/search/${q}`]]};
+const slim=t=>({id:t.trackId,n:t.trackName,a:t.artistName,g:t.primaryGenreName,u:t.trackViewUrl,q:t.genreQ});
+function show(t){
+  cur=t;
+  const yr=(t.releaseDate||"").slice(0,4);
+  $("card").innerHTML=`<div class="meta"><span class="tag">${esc(t.primaryGenreName)}</span>${yr?`<span class="tag">${esc(yr)}年</span>`:""}${t.country?`<span class="tag">${esc(t.country)}</span>`:""}</div>
+  <h2 class="gname">${esc(t.trackName)}</h2><p class="artist">${esc(t.artistName)}</p><p class="desc">${esc(t.collectionName||"")}</p>
+  <div class="player"><button id="pp" type="button" aria-label="再生">▶</button><div class="bar"><i id="pg"></i></div><span class="time" id="tm">0:30</span></div>
+  <div class="go">${links(t).map(([c,l,u])=>`<a class="btn ${c}" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join("")}</div>`;
+  $("pp").addEventListener("click",()=>{au.paused?play():au.pause()});
+  $("art").setAttribute("href",(t.artworkUrl100||"").replace("100x100bb","600x600bb"));
+  $("fav").hidden=false;$("same").hidden=false;
+  $("fav").setAttribute("aria-pressed",st.favs.some(f=>f.id===t.trackId));
+  au.src=t.previewUrl;play();
+}
+function play(){const p=au.play();if(p)p.catch(()=>setPP())}
+function setPP(){const b=$("pp");if(b){b.textContent=au.paused?"▶":"❚❚";b.setAttribute("aria-label",au.paused?"再生":"一時停止")}$("rec").classList.toggle("on",!au.paused)}
+au.addEventListener("play",setPP);au.addEventListener("pause",setPP);
+au.addEventListener("timeupdate",()=>{const d=au.duration||30,p=$("pg"),tm=$("tm");if(p)p.style.width=(au.currentTime/d*100)+"%";if(tm){const r=Math.max(0,Math.ceil(d-au.currentTime));tm.textContent=`0:${String(r).padStart(2,"0")}`}});
+au.addEventListener("ended",()=>{setPP();if($("autoNext").checked)draw()});
+async function draw(sameGenre){
+  if(busy)return;busy=true;const b=$("draw");b.disabled=true;b.textContent="探しています…";
+  // iOSで後から再生できるよう、クリック直後にaudioを起こしておく
+  try{au.muted=true;au.play().catch(()=>{});au.pause();au.muted=false}catch(e){}
+  try{
+    for(let tries=0;tries<8;tries++){
+      let g;
+      if(sameGenre&&cur){g=cur.genreQ}else{if(!st.deck.length)st.deck=newDeck();g=G[st.deck.pop()]}
+      let list;
+      try{list=await songsFor(g)}catch(e){if(tries>=2)throw e;await sleep(600);continue}
+      const fresh=list.filter(t=>!st.seen.includes(t.trackId));
+      const pool=fresh.length?fresh:list;
+      if(!pool.length){console.info("曲なし:",g);sameGenre=false;continue}
+      const t=Object.assign({},pool[rnd(pool.length)],{genreQ:g});
+      st.seen.push(t.trackId);st.seen=st.seen.slice(-2000);
+      const now=new Date();
+      st.hist.unshift(Object.assign(slim(t),{d:`${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`}));
+      st.hist=st.hist.slice(0,200);save();show(t);render();return;
+    }
+    throw new Error("empty");
+  }catch(e){
+    $("card").innerHTML=`<div class="meta"><span class="tag">つながりませんでした</span></div><h2 class="gname">曲を取ってこられませんでした</h2><p class="desc err">通信状態を確認して、もう一度ボタンを押してください。</p>`;
+  }finally{busy=false;b.disabled=false;b.textContent="針を落とす"}
+}
+function render(){
+  $("count").textContent=`${new Set(st.hist.map(h=>h.q)).size} / ${N} ジャンルに出会った`;
+  const li=(h,sub)=>`<li class="it"><a href="${esc(h.u)}" target="_blank" rel="noopener">${esc(h.n)}<span class="by"> — ${esc(h.a)}</span></a><small>${esc(sub)}</small></li>`;
+  $("hist").innerHTML=st.hist.length?st.hist.slice(0,30).map(h=>li(h,`${h.g} ・ ${h.d}`)).join(""):`<li class="none">まだありません。上のボタンから1曲目をどうぞ。</li>`;
+  $("favs").innerHTML=st.favs.length?st.favs.map(h=>li(h,h.g)).join(""):`<li class="none">気に入った曲は ♥ で残せます。</li>`;
+}
+$("draw").addEventListener("click",()=>draw(false));
+$("same").addEventListener("click",()=>draw(true));
+$("fav").addEventListener("click",()=>{
+  if(!cur)return;const x=st.favs.findIndex(f=>f.id===cur.trackId);
+  if(x<0)st.favs.unshift(slim(cur));else st.favs.splice(x,1);
+  save();$("fav").setAttribute("aria-pressed",x<0);render();
+});
+$("reset").addEventListener("click",()=>{st={deck:[],hist:[],favs:[],seen:[]};save();render()});
+// 開発用: 全ジャンルの曲数を調べる  await __probe()
+window.__probe=async()=>{const out={};for(const g of G){try{out[g]=(await songsFor(g)).length}catch(e){out[g]="err"}await sleep(250)}return out};
+render();
+}
+</script>
+</body>
+</html>
