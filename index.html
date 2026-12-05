@@ -135,9 +135,12 @@ footer{margin-top:28px;font-size:13px;color:var(--mute)}footer a{color:inherit}
 
 <script>
 {
-// Appleのジャンル名（genreIndex検索に使う）
-const G=["Afro-Beat","Afro-Pop","Highlife","Soukous","Zouk","Kizomba","Kuduro","Raï","Arabic","Khaleeji","Arabesque","Turkish","Israeli","Persian","Klezmer","Polka","Celtic","Celtic Folk","Fado","Flamenco","Tango","Chanson","French Pop","German Pop","German Folk","Schlager","Italian Pop","Greek","Balkan","Cajun","Zydeco","Bluegrass","Honky Tonk","Outlaw Country","Americana","Gospel","Doo Wop","Motown","Northern Soul","Funk","Disco","Neo-Soul","Quiet Storm","Bebop","Big Band","Cool Jazz","Hard Bop","Avant-Garde Jazz","Dixieland","Ragtime","Latin Jazz","Acid Jazz","Fusion","Smooth Jazz","Delta Blues","Chicago Blues","Electric Blues","Acoustic Blues","Psychedelic","Prog-Rock/Art Rock","Punk","Hardcore","Grunge","Surf","Rockabilly","Glam Rock","Goth Rock","Emo","Death Metal/Black Metal","Industrial","Shoegaze","Garage","House","Techno","Trance","Ambient","Downtempo","Dubstep","Jungle/Drum'n'bass","Breakbeat","IDM/Experimental","Electronica","Hardstyle","Lounge","Exotica","Bossa Nova","Samba","Forró","Axé","Choro","Frevo","MPB","Pagode","Sertanejo","Baile Funk","Salsa y Tropical","Merengue","Bachata","Cumbia","Vallenato","Reggaeton","Regional Mexicano","Mariachi","Ranchera","Norteño","Banda","Tejano","Calypso","Soca","Dancehall","Dub","Roots Reggae","Ska","Lovers Rock","Enka","Kayokyoku","Anime","Okinawan","K-Pop","Trot","Mandopop","Cantopop/HK-Pop","Chinese Traditional","Taiwanese Folk","Tai-Pop","Indo Pop","Dangdut","Malaysian Pop","Original Pilipino Music","Bollywood","Carnatic Classical","Hindustani Classical","Ghazals","Sufi","Qawwali","Devotional & Spiritual","Punjabi","Bhangra","Tamil","Hawaiian","Medieval Era","Renaissance","Baroque Era","Minimalism","Chant","Opera","Choral","Chamber Music","Avant-Garde","Cabaret","Barbershop","New Age","Worldbeat","South African","Latin Rap","Turntablism","Old School Rap","Dirty South","Gangsta Rap","UK Hip-Hop","Grime","Drill"];
-const N=G.length,KEY="rdig3",COUNTRIES=["JP","US"];
+// Appleのジャンル名（genreIndex検索に使う）。2026-12-05に米国ストアで8曲以上あることを確認した126ジャンル
+const G=["Afro-Beat", "Afro-Pop", "Afrobeats", "Afro-fusion", "Afro House", "Amapiano", "Maskandi", "South African", "North African", "Arabic", "Arabic Pop", "Egyptian Pop", "Iraqi Pop", "Khaleeji", "Farsi", "Turkish", "Halk", "Turkish Hip-Hop/Rap", "Israeli", "Celtic Folk", "Contemporary Celtic", "French Pop", "German Pop", "German Folk", "Italian Pop", "British Invasion", "Britpop", "New Wave", "Cajun", "Zydeco", "Bluegrass", "Outlaw Country", "Traditional Country", "Gospel", "Doo Wop", "Motown", "Funk", "Neo-Soul", "Big Band", "Vocal Jazz", "Cool Jazz", "Avant-Garde Jazz", "Latin Jazz", "Acid Jazz", "Fusion", "Smooth Jazz", "Delta Blues", "Chicago Blues", "Electric Blues", "Acoustic Blues", "Country Blues", "Prog-Rock/Art Rock", "Surf", "Rockabilly", "Glam Rock", "Goth Rock", "Death Metal/Black Metal", "Alternative Folk", "Contemporary Folk", "House", "Trance", "Ambient", "Downtempo", "Dubstep", "Jungle/Drum'n'bass", "Breakbeat", "IDM/Experimental", "Electronica", "Lounge", "New Age", "Chant", "Worldbeat", "Bossa Nova", "Forró", "MPB", "Pagode", "Sertanejo", "Baile Funk", "Música Mexicana", "Música tropical", "Urbano latino", "Pop Latino", "Baladas y Boleros", "Cuban", "Latin Rap", "Calypso", "Dancehall", "Modern Dancehall", "Roots Reggae", "Lovers Rock", "Hawaiian", "Enka", "Kayokyoku", "Anime", "K-Pop", "Korean Folk-Pop", "Korean Indie", "Korean Hip-Hop", "Trot", "Mandopop", "Cantopop/HK-Pop", "Chinese Rock", "Chinese Strings", "Chinese Regional Folk", "Chinese Orchestral", "Chinese Flute", "Taiwanese Folk", "Tibetan Native Music", "Tai-Pop", "Indo Pop", "Dangdut", "Bollywood", "Indian Classical", "Indian Folk", "Telugu", "Tamil", "Malayalam", "Haryanvi", "Punjabi", "Ghazals", "Sufi", "Devotional & Spiritual", "Old School Rap", "UK Hip-Hop"];
+const N=G.length,KEY="rdig3",GAP=3500;
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+// 曲のジャンル名が検索したジャンル名と一致するものだけ使う（South African→South Africa のような語尾違いは許す）
+const sameGenre=(a,b)=>{a=norm(a);b=norm(b);return a===b||(a.length>3&&b.startsWith(a))};
 const $=id=>document.getElementById(id);
 $("grooves").innerHTML=Array.from({length:22},(_,i)=>`<circle cx="200" cy="200" r="${88+i*5}"/>`).join("");
 let st={deck:[],hist:[],favs:[],seen:[]};
@@ -157,23 +160,24 @@ function jsonp(url){return new Promise((res,rej)=>{
   s.src=url+"&callback="+cb;document.head.appendChild(s);
 })}
 const cache=new Map();
+// Appleは短時間に検索しすぎると数分間ブロックするので、検索の間隔を必ずGAPミリ秒以上あける
+let lastCall=0;
 async function songsFor(genre){
   if(cache.has(genre))return cache.get(genre);
-  let list=[];
-  for(const c of COUNTRIES){
-    const d=await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(genre)}&media=music&entity=song&attribute=genreIndex&limit=200&country=${c}`);
-    list=(d.results||[]).filter(r=>r.kind==="song"&&r.previewUrl&&r.trackName);
-    if(list.length)break;
-  }
+  const wait=lastCall+GAP-Date.now();if(wait>0)await sleep(wait);
+  lastCall=Date.now();
+  // 米国ストアはジャンル名が英語なので、ジャンル名で正しく絞り込める
+  const d=await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(genre)}&media=music&entity=song&attribute=genreIndex&limit=200&country=US`);
+  const list=(d.results||[]).filter(r=>r.kind==="song"&&r.previewUrl&&r.trackName&&sameGenre(r.primaryGenreName,genre));
   cache.set(genre,list);return list;
 }
 let cur=null,busy=false;
 const au=$("au");
 const links=t=>{const q=encodeURIComponent(`${t.artistName} ${t.trackName}`);return[
- ["am","Apple Musicでフルで聴く",t.trackViewUrl],
+ ["am","Apple Musicでフルで聴く",String(t.trackViewUrl||"").replace("music.apple.com/us/","music.apple.com/jp/")],
  ["","YouTube",`https://www.youtube.com/results?search_query=${q}`],
  ["","Spotify",`https://open.spotify.com/search/${q}`]]};
-const slim=t=>({id:t.trackId,n:t.trackName,a:t.artistName,g:t.primaryGenreName,u:t.trackViewUrl,q:t.genreQ});
+const slim=t=>({id:t.trackId,n:t.trackName,a:t.artistName,g:t.primaryGenreName,u:links(t)[0][2],q:t.genreQ});
 function show(t){
   cur=t;
   const yr=(t.releaseDate||"").slice(0,4);
@@ -201,7 +205,7 @@ async function draw(sameGenre){
       let g;
       if(sameGenre&&cur){g=cur.genreQ}else{if(!st.deck.length)st.deck=newDeck();g=G[st.deck.pop()]}
       let list;
-      try{list=await songsFor(g)}catch(e){if(tries>=2)throw e;await sleep(600);continue}
+      try{list=await songsFor(g)}catch(e){throw e}
       const fresh=list.filter(t=>!st.seen.includes(t.trackId));
       const pool=fresh.length?fresh:list;
       if(!pool.length){console.info("曲なし:",g);sameGenre=false;continue}
@@ -213,7 +217,7 @@ async function draw(sameGenre){
     }
     throw new Error("empty");
   }catch(e){
-    $("card").innerHTML=`<div class="meta"><span class="tag">つながりませんでした</span></div><h2 class="gname">曲を取ってこられませんでした</h2><p class="desc err">通信状態を確認して、もう一度ボタンを押してください。</p>`;
+    $("card").innerHTML=`<div class="meta"><span class="tag">ひと休み中</span></div><h2 class="gname">曲を取ってこられませんでした</h2><p class="desc err">Appleの検索は、短時間に何度も使うと数分間止まることがあります。通信状態を確認して、少し待ってからもう一度押してください。</p>`;
   }finally{busy=false;b.disabled=false;b.textContent="針を落とす"}
 }
 function render(){
@@ -230,8 +234,6 @@ $("fav").addEventListener("click",()=>{
   save();$("fav").setAttribute("aria-pressed",x<0);render();
 });
 $("reset").addEventListener("click",()=>{st={deck:[],hist:[],favs:[],seen:[]};save();render()});
-// 開発用: 全ジャンルの曲数を調べる  await __probe()
-window.__probe=async()=>{const out={};for(const g of G){try{out[g]=(await songsFor(g)).length}catch(e){out[g]="err"}await sleep(250)}return out};
 render();
 }
 </script>
